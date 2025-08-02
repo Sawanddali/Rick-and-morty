@@ -1,0 +1,66 @@
+using UnityEngine;
+
+// Убедитесь, что на объекте есть компонент CharacterController и Animator
+[RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(Animator))]
+public class PlayerMovement : MonoBehaviour
+{
+    // --- ПЕРЕМЕННЫЕ ---
+
+    [Header("Настройки движения")]
+    [Tooltip("Скорость движения персонажа")]
+    public float moveSpeed = 5f;
+
+    [Tooltip("Скорость поворота персонажа")]
+    public float rotationSpeed = 720f; // в градусах в секунду
+
+    // Ссылки на компоненты
+    private CharacterController characterController;
+    private Animator animator;
+
+    // --- МЕТОДЫ UNITY ---
+
+    // Awake вызывается при загрузке экземпляра скрипта
+    private void Awake()
+    {
+        // Получаем ссылки на компоненты, чтобы не искать их в каждом кадре
+        characterController = GetComponent<CharacterController>();
+        animator = GetComponent<Animator>();
+    }
+
+    // Update вызывается один раз за кадр
+    private void Update()
+    {
+        // 1. ПОЛУЧЕНИЕ ВВОДА
+        // Input.GetAxis("Horizontal") возвращает значение от -1 (A/стрелка влево) до +1 (D/стрелка вправо)
+        // и 0, если ничего не нажато. Значения изменяются плавно.
+        float horizontalInput = Input.GetAxis("Horizontal");
+
+        // 2. РАСЧЕТ ДВИЖЕНИЯ
+        // Создаем вектор направления. Движение происходит только по оси X (вправо/влево).
+        Vector3 moveDirection = new Vector3(horizontalInput, 0, 0);
+
+        // Применяем движение к CharacterController.
+        // Умножаем направление на скорость и на Time.deltaTime, чтобы движение не зависело от частоты кадров.
+        characterController.Move(moveDirection * moveSpeed * Time.deltaTime);
+
+        // 3. УПРАВЛЕНИЕ АНИМАЦИЕЙ
+        // Если есть движение (длина вектора > 0.01), устанавливаем параметр "IsWalking" в true.
+        // Используем небольшое пороговое значение, чтобы избежать ложных срабатываний.
+        bool isWalking = moveDirection.magnitude > 0.01f;
+        animator.SetBool("IsWalking", isWalking);
+
+        // 4. ПОВОРОТ ПЕРСОНАЖА
+        // Поворачиваем персонажа только если он движется.
+        if (isWalking)
+        {
+            // Рассчитываем целевой поворот. LookRotation создает кватернион, который "смотрит" в указанном направлении.
+            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+
+            // Плавно поворачиваем персонажа от текущего поворота к целевому.
+            // Quaternion.Slerp (сферическая линейная интерполяция) обеспечивает плавный поворот.
+            // rotationSpeed * Time.deltaTime определяет, насколько быстро произойдет поворот.
+            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+        }
+    }
+}

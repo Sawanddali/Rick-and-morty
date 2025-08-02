@@ -1,0 +1,50 @@
+using UnityEngine;
+
+public class PlayerShooting : MonoBehaviour
+{
+    [Header("Настройки стрельбы")]
+    [Tooltip("Точка, из которой будет вылетать пуля. Обычно это пустой объект перед дулом оружия.")]
+    public Transform firePoint;
+
+    [Tooltip("Клавиша для выстрела.")]
+    public KeyCode shootKey = KeyCode.Space;
+
+    // Текущий активный паттерн стрельбы.
+    // Он будет назначаться извне (например, скриптом PlayerManager).
+    private BaseShootingPattern currentShootingPattern;
+
+    // Update вызывается каждый кадр
+    void Update()
+    {
+        // Проверяем, была ли нажата клавиша выстрела в этом кадре
+        if (Input.GetKeyDown(shootKey))
+        {
+            Shoot();
+        }
+    }
+
+    /// <summary>
+    /// Устанавливает новый паттерн стрельбы.
+    /// </summary>
+    public void SetShootingPattern(BaseShootingPattern newPattern)
+    {
+        currentShootingPattern = newPattern;
+    }
+
+    /// <summary>
+    /// Производит выстрел, используя текущий паттерн.
+    /// </summary>
+    private void Shoot()
+    {
+        // Проверяем, что у нас есть и паттерн, и точка для выстрела
+        if (currentShootingPattern != null && firePoint != null)
+        {
+            // Делегируем логику выстрела текущему паттерну
+            currentShootingPattern.Shoot(firePoint);
+        }
+        else
+        {
+            Debug.LogError("Ошибка: Паттерн стрельбы или точка выстрела (Fire Point) не назначены!");
+        }
+    }
+}

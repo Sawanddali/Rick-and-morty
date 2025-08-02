@@ -1,0 +1,20 @@
+using UnityEngine;
+
+/// <summary>
+/// Абстрактный базовый класс для всех паттернов появления ботов.
+/// Используем ScriptableObject, чтобы можно было создавать и настраивать
+/// разные формации ботов как ассеты в проекте.
+/// </summary>
+public abstract class BaseBotSpawnerPattern : ScriptableObject
+{
+    [Header("Общие настройки паттерна")]
+    [Tooltip("Массив префабов ботов, которые могут появиться в этом паттерне.")]
+    public GameObject[] botPrefabs;
+
+    /// <summary>
+    /// Абстрактный метод для спавна ботов.
+    /// Каждый конкретный паттерн должен будет реализовать эту логику.
+    /// </summary>
+    /// <param name="anchor">Точка-якорь для размещения ботов (обычно это Transform сегмента дороги).</param>
+    public abstract void Spawn(Transform anchor);
+}

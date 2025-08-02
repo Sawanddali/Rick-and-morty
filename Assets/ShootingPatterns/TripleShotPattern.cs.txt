@@ -1,0 +1,36 @@
+using UnityEngine;
+
+/// <summary>
+/// Конкретная реализация паттерна для тройного выстрела.
+/// </summary>
+[CreateAssetMenu(fileName = "NewTripleShotPattern", menuName = "Shooting Patterns/Triple Shot")]
+public class TripleShotPattern : BaseShootingPattern
+{
+    [Header("Настройки тройного выстрела")]
+    [Tooltip("Угол разброса для боковых снарядов в градусах.")]
+    public float spreadAngle = 15f;
+
+    /// <summary>
+    /// Реализует логику тройного выстрела с разбросом.
+    /// </summary>
+    public override void Shoot(Transform firePoint)
+    {
+        if (projectilePrefab == null)
+        {
+            Debug.LogError("Projectile Prefab не назначен в паттерне TripleShotPattern!");
+            return;
+        }
+
+        // 1. Центральный снаряд (летит прямо)
+        Instantiate(projectilePrefab, firePoint.position, firePoint.rotation);
+
+        // 2. Левый снаряд (с поворотом влево)
+        // Quaternion.Euler создает вращение. Мы берем исходный поворот firePoint и добавляем к нему вращение влево.
+        Quaternion leftRotation = firePoint.rotation * Quaternion.Euler(0, -spreadAngle, 0);
+        Instantiate(projectilePrefab, firePoint.position, leftRotation);
+
+        // 3. Правый снаряд (с поворотом вправо)
+        Quaternion rightRotation = firePoint.rotation * Quaternion.Euler(0, spreadAngle, 0);
+        Instantiate(projectilePrefab, firePoint.position, rightRotation);
+    }
+}

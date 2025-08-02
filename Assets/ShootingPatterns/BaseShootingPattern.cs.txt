@@ -1,0 +1,20 @@
+using UnityEngine;
+
+/// <summary>
+/// Абстрактный базовый класс для всех паттернов стрельбы.
+/// Используем ScriptableObject, чтобы можно было создавать и настраивать
+/// разные типы стрельбы как ассеты в проекте.
+/// </summary>
+public abstract class BaseShootingPattern : ScriptableObject
+{
+    [Header("Общие настройки паттерна")]
+    [Tooltip("Префаб снаряда для этого паттерна")]
+    public GameObject projectilePrefab;
+
+    /// <summary>
+    /// Абстрактный метод для выполнения выстрела.
+    /// Каждый конкретный паттерн (Single, Triple, etc.) должен будет реализовать эту логику.
+    /// </summary>
+    /// <param name="firePoint">Точка, из которой производится выстрел.</param>
+    public abstract void Shoot(Transform firePoint);
+}

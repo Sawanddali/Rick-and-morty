@@ -1,0 +1,53 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Collider))]
+public class Portal : MonoBehaviour
+{
+    [Header("Действия Портала")]
+    [Tooltip("Менять ли скин при входе в портал?")]
+    public bool changeSkin = false;
+    [Tooltip("Индекс нового скина (из массива в PlayerManager).")]
+    public int skinIndexToSwitchTo = 0;
+
+    [Tooltip("Менять ли тип стрельбы при входе в портал?")]
+    public bool changeShootingPattern = true;
+    [Tooltip("Индекс нового паттерна стрельбы (из массива в PlayerManager).")]
+    public int patternIndexToSwitchTo = 1;
+
+    [Header("Поведение")]
+    [Tooltip("Отключить портал после одного использования?")]
+    public bool disableAfterUse = true;
+
+    private void Awake()
+    {
+        // Убедимся, что коллайдер на этом объекте является триггером
+        GetComponent<Collider>().isTrigger = true;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        // Ищем на вошедшем объекте PlayerManager
+        PlayerManager playerManager = other.GetComponent<PlayerManager>();
+
+        // Если это не игрок, ничего не делаем
+        if (playerManager == null) return;
+
+        // Если в настройках указано, меняем скин
+        if (changeSkin)
+        {
+            playerManager.SwitchSkin(skinIndexToSwitchTo);
+        }
+
+        // Если в настройках указано, меняем паттерн стрельбы
+        if (changeShootingPattern)
+        {
+            playerManager.SwitchShootingPattern(patternIndexToSwitchTo);
+        }
+
+        // Если нужно, отключаем портал после использования
+        if (disableAfterUse)
+        {
+            gameObject.SetActive(false);
+        }
+    }
+}

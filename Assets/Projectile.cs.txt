@@ -1,0 +1,45 @@
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(Collider))]
+public class Projectile : MonoBehaviour
+{
+    [Header("Параметры пули")]
+    [Tooltip("Скорость полета пули")]
+    public float speed = 20f;
+
+    [Tooltip("Время жизни пули в секундах, после которого она исчезнет")]
+    public float lifetime = 5f;
+
+    // Start вызывается перед первым кадром
+    void Start()
+    {
+        // Получаем компонент Rigidbody
+        Rigidbody rb = GetComponent<Rigidbody>();
+        
+        // Убедимся, что у Rigidbody отключена гравитация и он является кинематическим,
+        // чтобы на него не действовали внешние силы, и он летел прямо.
+        rb.isKinematic = true;
+        rb.useGravity = false;
+
+        // Запускаем движение пули вперед
+        rb.velocity = transform.forward * speed;
+
+        // Запланировать уничтожение объекта через 'lifetime' секунд
+        Destroy(gameObject, lifetime);
+    }
+
+    // OnTriggerEnter вызывается, когда этот коллайдер входит в другой коллайдер-триггер
+    private void OnTriggerEnter(Collider other)
+    {
+        // Проверяем, столкнулись ли мы с объектом, у которого есть тег "Bot"
+        if (other.CompareTag("Bot"))
+        {
+            // Если да, то уничтожаем бота
+            Destroy(other.gameObject);
+            
+            // И сразу же уничтожаем саму пулю
+            Destroy(gameObject);
+        }
+    }
+}

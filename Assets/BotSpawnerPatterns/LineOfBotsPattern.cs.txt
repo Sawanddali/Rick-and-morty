@@ -1,0 +1,45 @@
+using UnityEngine;
+
+/// <summary>
+/// Спавнит линию из нескольких ботов поперек дороги.
+/// </summary>
+[CreateAssetMenu(fileName = "NewLineOfBotsPattern", menuName = "Bot Spawner Patterns/Line of Bots")]
+public class LineOfBotsPattern : BaseBotSpawnerPattern
+{
+    [Header("Настройки линии")]
+    [Tooltip("Количество ботов в линии.")]
+    public int numberOfBots = 3;
+    [Tooltip("Расстояние между ботами в линии.")]
+    public float spacing = 2f;
+
+    public override void Spawn(Transform anchor)
+    {
+        if (botPrefabs == null || botPrefabs.Length == 0)
+        {
+            Debug.LogWarning("В паттерне LineOfBotsPattern не назначены префабы ботов.");
+            return;
+        }
+
+        // Рассчитываем общую ширину линии, чтобы отцентрировать ее
+        float totalWidth = (numberOfBots - 1) * spacing;
+        // Находим стартовую позицию X для первого бота (самого левого)
+        float startX = -totalWidth / 2;
+
+        for (int i = 0; i < numberOfBots; i++)
+        {
+            // 1. Выбираем случайный префаб для каждого бота в линии
+            int botIndex = Random.Range(0, botPrefabs.Length);
+            GameObject botPrefab = botPrefabs[botIndex];
+
+            // 2. Рассчитываем позицию X для текущего бота
+            float spawnX = startX + (i * spacing);
+
+            // 3. Собираем итоговую позицию
+            Vector3 botPosition = anchor.position + new Vector3(spawnX, 1f, 0);
+
+            // 4. Создаем бота и делаем его дочерним объектом якоря
+            GameObject bot = Instantiate(botPrefab, botPosition, Quaternion.identity);
+            bot.transform.SetParent(anchor);
+        }
+    }
+}

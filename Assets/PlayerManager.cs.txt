@@ -1,0 +1,75 @@
+using UnityEngine;
+
+// Убедимся, что на объекте есть скрипт стрельбы
+[RequireComponent(typeof(PlayerShooting))]
+public class PlayerManager : MonoBehaviour
+{
+    [Header("Пулы ресурсов")]
+    [Tooltip("Массив всех доступных моделей персонажей (скинов).")]
+    public GameObject[] characterSkins;
+
+    [Tooltip("Массив всех доступных паттернов стрельбы.")]
+    public BaseShootingPattern[] shootingPatterns;
+
+    // Ссылка на компонент стрельбы
+    private PlayerShooting playerShooting;
+    
+    // Индексы текущего активного скина и паттерна
+    private int currentSkinIndex = 0;
+    private int currentPatternIndex = 0;
+
+    void Awake()
+    {
+        playerShooting = GetComponent<PlayerShooting>();
+    }
+
+    void Start()
+    {
+        // При старте игры активируем первый скин и первый паттерн
+        SwitchSkin(0);
+        SwitchShootingPattern(0);
+    }
+
+    /// <summary>
+    /// Переключает активный скин персонажа.
+    /// </summary>
+    public void SwitchSkin(int newSkinIndex)
+    {
+        // Проверка на корректность индекса
+        if (newSkinIndex < 0 || newSkinIndex >= characterSkins.Length)
+        {
+            Debug.LogError($"Некорректный индекс скина: {newSkinIndex}");
+            return;
+        }
+
+        // Выключаем текущую модель
+        if(characterSkins.Length > 0)
+            characterSkins[currentSkinIndex].SetActive(false);
+        // Включаем новую модель
+        characterSkins[newSkinIndex].SetActive(true);
+        // Обновляем текущий индекс
+        currentSkinIndex = newSkinIndex;
+
+        Debug.Log($"Скин переключен на индекс: {newSkinIndex}");
+    }
+
+    /// <summary>
+    /// Переключает активный паттерн стрельбы.
+    /// </summary>
+    public void SwitchShootingPattern(int newPatternIndex)
+    {
+        // Проверка на корректность индекса
+        if (newPatternIndex < 0 || newPatternIndex >= shootingPatterns.Length)
+        {
+            Debug.LogError($"Некорректный индекс паттерна стрельбы: {newPatternIndex}");
+            return;
+        }
+
+        // Сообщаем скрипту стрельбы, какой новый паттерн использовать
+        playerShooting.SetShootingPattern(shootingPatterns[newPatternIndex]);
+        // Обновляем текущий индекс
+        currentPatternIndex = newPatternIndex;
+
+        Debug.Log($"Паттерн стрельбы переключен на индекс: {newPatternIndex}");
+    }
+}

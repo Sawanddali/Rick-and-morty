@@ -1,0 +1,38 @@
+using UnityEngine;
+
+/// <summary>
+/// Спавнит одного случайного бота в случайной точке на дороге.
+/// </summary>
+[CreateAssetMenu(fileName = "NewSingleBotPattern", menuName = "Bot Spawner Patterns/Single Bot")]
+public class SingleBotPattern : BaseBotSpawnerPattern
+{
+    [Header("Настройки одиночного спавна")]
+    [Tooltip("Ширина зоны спавна по оси X. Боты будут появляться в диапазоне от -Width/2 до +Width/2.")]
+    public float spawnWidth = 8f;
+
+    public override void Spawn(Transform anchor)
+    {
+        // Проверяем, есть ли префабы для спавна
+        if (botPrefabs == null || botPrefabs.Length == 0)
+        {
+            Debug.LogWarning("В паттерне SingleBotPattern не назначены префабы ботов.");
+            return;
+        }
+
+        // 1. Выбираем случайный префаб бота из массива
+        int botIndex = Random.Range(0, botPrefabs.Length);
+        GameObject botPrefab = botPrefabs[botIndex];
+
+        // 2. Определяем случайную позицию X для бота
+        float spawnX = Random.Range(-spawnWidth / 2, spawnWidth / 2);
+
+        // 3. Рассчитываем итоговую позицию
+        // Берем позицию якоря (сегмента дороги) и добавляем смещение по X.
+        // Добавляем небольшое смещение по Y, чтобы бот появился над поверхностью дороги.
+        Vector3 botPosition = anchor.position + new Vector3(spawnX, 1f, 0);
+
+        // 4. Создаем бота и делаем его дочерним объектом якоря
+        GameObject bot = Instantiate(botPrefab, botPosition, Quaternion.identity);
+        bot.transform.SetParent(anchor);
+    }
+}

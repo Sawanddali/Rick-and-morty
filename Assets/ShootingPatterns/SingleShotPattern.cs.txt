@@ -1,0 +1,24 @@
+using UnityEngine;
+
+/// <summary>
+/// Конкретная реализация паттерна для одиночного выстрела.
+/// </summary>
+[CreateAssetMenu(fileName = "NewSingleShotPattern", menuName = "Shooting Patterns/Single Shot")]
+public class SingleShotPattern : BaseShootingPattern
+{
+    /// <summary>
+    /// Реализует логику одиночного выстрела.
+    /// </summary>
+    public override void Shoot(Transform firePoint)
+    {
+        // Проверяем, назначен ли префаб, чтобы избежать ошибок
+        if (projectilePrefab == null)
+        {
+            Debug.LogError("Projectile Prefab не назначен в паттерне SingleShotPattern!");
+            return;
+        }
+
+        // Создаем экземпляр снаряда в указанной точке
+        Instantiate(projectilePrefab, firePoint.position, firePoint.rotation);
+    }
+}

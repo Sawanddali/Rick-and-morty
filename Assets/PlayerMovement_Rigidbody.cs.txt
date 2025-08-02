@@ -1,0 +1,87 @@
+using UnityEngine;
+
+// Убедитесь, что на объекте есть компонент Rigidbody и Animator
+[RequireComponent(typeof(Rigidbody))]
+[RequireComponent(typeof(Animator))]
+public class PlayerMovementRigidbody : MonoBehaviour
+{
+    // --- ПЕРЕМЕННЫЕ ---
+
+    [Header("Настройки движения")]
+    [Tooltip("Скорость движения персонажа")]
+    public float moveSpeed = 5f;
+
+    [Tooltip("Скорость поворота персонажа")]
+    public float rotationSpeed = 720f; // в градусах в секунду
+
+    // Ссылки на компоненты
+    private Rigidbody rb;
+    private Animator animator;
+
+    // Вектор для хранения направления движения
+    private Vector3 moveDirection;
+
+    // --- МЕТОДЫ UNITY ---
+
+    // Awake вызывается при загрузке экземпляра скрипта
+    private void Awake()
+    {
+        // Получаем ссылки на компоненты
+        rb = GetComponent<Rigidbody>();
+        animator = GetComponent<Animator>();
+
+        // Важно для физики: отключаем "гравитацию" Rigidbody, если она не нужна,
+        // или если вы используете CharacterController-подобное движение.
+        // Также замораживаем вращение по осям, чтобы персонаж не падал от столкновений.
+        rb.useGravity = true; // Оставьте true, если нужна гравитация
+        rb.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+    }
+
+    // Update вызывается каждый кадр. Используется для считывания ввода и визуальных обновлений (анимация, поворот).
+    private void Update()
+    {
+        // 1. ПОЛУЧЕНИЕ ВВОДА
+        float horizontalInput = Input.GetAxis("Horizontal");
+
+        // 2. РАСЧЕТ НАПРАВЛЕНИЯ
+        // Сохраняем направление движения в переменную. Движение происходит только по оси X.
+        // Сохраняем текущую вертикальную скорость Rigidbody, чтобы не отменять гравитацию.
+        moveDirection = new Vector3(horizontalInput, 0, 0).normalized;
+
+        // 3. УПРАВЛЕНИЕ АНИМАЦИЕЙ
+        // Устанавливаем параметр "IsWalking" в аниматоре.
+        // `moveDirection.magnitude` будет равно 1, если есть ввод, и 0, если нет.
+        bool isWalking = moveDirection.magnitude > 0.01f;
+        animator.SetBool("IsWalking", isWalking);
+
+        // 4. ПОВОРОТ ПЕРСОНАЖА
+        // Поворачиваем персонажа только если он движется.
+        if (isWalking)
+        {
+            // Создаем кватернион, который "смотрит" в направлении движения.
+            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+
+            // Плавно интерполируем к целевому повороту.
+            // Используем rb.rotation для совместимости с физическим движком.
+            Quaternion newRotation = Quaternion.Slerp(rb.rotation, targetRotation, rotationSpeed * Time.deltaTime);
+            
+            // Применяем новый поворот к Rigidbody
+            rb.MoveRotation(newRotation);
+        }
+    }
+
+    // FixedUpdate вызывается с фиксированной частотой. Идеально для физических расчетов.
+    private void FixedUpdate()
+    {
+        // 5. ПРИМЕНЕНИЕ ДВИЖЕНИЯ
+        // Получаем текущую скорость по Y, чтобы не мешать гравитации
+        float yVelocity = rb.velocity.y;
+        
+        // Рассчитываем новую скорость на основе ввода и скорости движения
+        Vector3 newVelocity = new Vector3(moveDirection.x * moveSpeed, yVelocity, moveDirection.z * moveSpeed);
+
+        // Применяем рассчитанную скорость к Rigidbody.
+        // Это обеспечивает плавное и физически корректное движение.
+        rb.velocity = newVelocity;
+    }
+}

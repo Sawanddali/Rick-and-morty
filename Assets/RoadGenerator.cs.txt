@@ -1,0 +1,158 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class RoadGenerator : MonoBehaviour
+{
+    // --- ПЕРЕМЕННЫЕ ---
+
+    [Header("Настройки генератора")]
+    [Tooltip("Префаб (шаблон) сегмента дороги. Должен быть объектом с одного края до другого по оси Z.")]
+    public GameObject roadPrefab;
+
+    [Tooltip("Ссылка на Transform игрока, чтобы отслеживать его позицию.")]
+    public Transform playerTransform;
+
+    [Header("Параметры стен (необязательно)")]
+    [Tooltip("Префаб левой стены.")]
+    public GameObject leftWallPrefab;
+    [Tooltip("Префаб правой стены.")]
+    public GameObject rightWallPrefab;
+    [Tooltip("Боковое смещение стен от центра дороги (по оси X).")]
+    public float wallXOffset = 5f;
+
+    [Header("Параметры спавна ботов (необязательно)")]
+    [Tooltip("Массив паттернов для появления ботов. Будет выбираться случайный.")]
+    public BaseBotSpawnerPattern[] botSpawnerPatterns;
+    [Tooltip("Шанс срабатывания одного из паттернов на новом сегменте дороги (от 0 до 1).")]
+    [Range(0f, 1f)]
+    public float botPatternSpawnChance = 0.5f;
+
+    [Header("Параметры дороги")]
+    [Tooltip("Длина одного сегмента дороги по оси Z.")]
+    public float roadLength = 30f;
+
+    [Tooltip("Количество видимых сегментов дороги в любой момент времени.")]
+    public int visibleSegments = 5;
+
+    [Tooltip("На каком расстоянии от конца дороги генерировать следующий сегмент.")]
+    public float spawnTriggerOffset = 45f;
+
+    // Приватные переменные
+    private List<GameObject> activeRoads = new List<GameObject>(); // Список для хранения активных сегментов дороги
+    private float nextSpawnZ; // Координата Z для создания следующего сегмента
+
+    // --- МЕТОДЫ UNITY ---
+
+    // Start вызывается перед первым кадром
+    void Start()
+    {
+        // Проверяем, заданы ли необходимые переменные в инспекторе
+        if (roadPrefab == null || playerTransform == null)
+        {
+            Debug.LogError("Ошибка: Префаб дороги или Transform игрока не назначен в инспекторе!");
+            return; // Прекращаем выполнение, если что-то не так
+        }
+
+        // Устанавливаем начальную позицию для спавна. Начинаем с 0.
+        nextSpawnZ = 0;
+
+        // Создаем начальные сегменты дороги, чтобы игрок не появился в пустоте
+        for (int i = 0; i < visibleSegments; i++)
+        {
+            SpawnRoadSegment();
+        }
+    }
+
+    // Update вызывается каждый кадр
+    void Update()
+    {
+        // Проверяем, нужно ли генерировать новый сегмент
+        // Если позиция игрока по Z близка к точке спавна следующего сегмента...
+        if (playerTransform.position.z + spawnTriggerOffset > nextSpawnZ)
+        {
+            // ...создаем новый сегмент...
+            SpawnRoadSegment();
+            // ...и удаляем самый старый, чтобы список не рос бесконечно.
+            DestroyOldestSegment();
+        }
+    }
+
+    // --- МЕТОДЫ КЛАССА ---
+
+    /// <summary>
+    /// Создает новый сегмент дороги и стены по бокам.
+    /// </summary>
+    private void SpawnRoadSegment()
+    {
+        // --- Создание дороги ---
+        Vector3 spawnPosition = Vector3.forward * nextSpawnZ;
+        GameObject nextRoad = Instantiate(roadPrefab, spawnPosition, Quaternion.identity);
+        activeRoads.Add(nextRoad);
+
+        // --- Создание стен (если они заданы) ---
+        // Левая стена
+        if (leftWallPrefab != null)
+        {
+            // Позиция: та же, что и у дороги, но со смещением влево по X
+            Vector3 leftWallPos = spawnPosition + new Vector3(-wallXOffset, 0, 0);
+            GameObject leftWall = Instantiate(leftWallPrefab, leftWallPos, Quaternion.identity);
+            // Делаем стену дочерним объектом дороги, чтобы они двигались и удалялись вместе
+            leftWall.transform.SetParent(nextRoad.transform);
+        }
+
+        // Правая стена
+        if (rightWallPrefab != null)
+        {
+            // Позиция: та же, что и у дороги, но со смещением вправо по X
+            Vector3 rightWallPos = spawnPosition + new Vector3(wallXOffset, 0, 0);
+            GameObject rightWall = Instantiate(rightWallPrefab, rightWallPos, Quaternion.identity);
+            // Делаем стену дочерним объектом дороги
+            rightWall.transform.SetParent(nextRoad.transform);
+        }
+
+        // Увеличиваем координату Z для следующего сегмента
+        nextSpawnZ += roadLength;
+
+        // --- Создание ботов по паттерну (если они заданы) ---
+        TrySpawnBotPattern(nextRoad.transform);
+    }
+
+    /// <summary>
+    /// Пытается запустить случайный паттерн спавна ботов.
+    /// </summary>
+    private void TrySpawnBotPattern(Transform anchor)
+    {
+        // Проверяем, есть ли паттерны для спавна и выпадает ли шанс
+        if (botSpawnerPatterns == null || botSpawnerPatterns.Length == 0 || Random.value > botPatternSpawnChance)
+        {
+            return;
+        }
+
+        // Выбираем случайный паттерн из массива
+        int patternIndex = Random.Range(0, botSpawnerPatterns.Length);
+        BaseBotSpawnerPattern selectedPattern = botSpawnerPatterns[patternIndex];
+
+        // Если паттерн выбран, запускаем его
+        if (selectedPattern != null)
+        {
+            selectedPattern.Spawn(anchor);
+        }
+    }
+
+    /// <summary>
+    /// Удаляет самый старый сегмент дороги.
+    /// </summary>
+    private void DestroyOldestSegment()
+    {
+        // Если количество активных дорог превышает максимальное видимое количество...
+        if (activeRoads.Count > visibleSegments)
+        {
+            // ...берем самый первый (самый старый) сегмент из списка...
+            GameObject oldestRoad = activeRoads[0];
+            // ...удаляем его из списка...
+            activeRoads.RemoveAt(0);
+            // ...и уничтожаем его из сцены, чтобы освободить память.
+            Destroy(oldestRoad);
+        }
+    }
+}
